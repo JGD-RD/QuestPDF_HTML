@@ -108,6 +108,16 @@ namespace QuestPDF.Infrastructure
             return StaticImageCache.DecodeImage(imageData, isShared: true);
         }
 
+        /// <summary>
+        /// Loads the image from a URL by downloading it and storing in memory.
+        /// <a href="https://www.questpdf.com/api-reference/image/basics.html">Learn more</a>
+        /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.remarks"]/*' />
+        public static Image FromUrl(string url)
+        {
+            return StaticImageCache.LoadFromUrl(url);
+        }
+
         #endregion
     }
 }

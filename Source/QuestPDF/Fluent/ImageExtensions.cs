@@ -172,6 +172,18 @@ namespace QuestPDF.Fluent
         }
         
         /// <summary>
+        /// Draws the image loaded from a URL by downloading it.
+        /// <a href="https://www.questpdf.com/api-reference/image/basics.html">Learn more</a>
+        /// </summary>
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.remarks"]/*' />
+        /// <include file='../Resources/Documentation.xml' path='documentation/doc[@for="image.descriptor"]/*' />
+        public static ImageDescriptor ImageFromUrl(this IContainer parent, string url)
+        {
+            var image = StaticImageCache.LoadFromUrl(url);
+            return parent.Image(image);
+        }
+        
+        /// <summary>
         /// Draws the <see cref="Infrastructure.Image" /> object. Allows to optimize the generation process.
         /// <a href="https://www.questpdf.com/api-reference/image/basics.html">Learn more</a>
         /// </summary>
