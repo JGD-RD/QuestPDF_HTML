@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Threading.Tasks;
 using QuestPDF.Drawing.Exceptions;
 using QuestPDF.Skia;
 
@@ -10,6 +13,7 @@ static class StaticImageCache
 {
     private static bool CacheIsEnabled { get; set; } = true;
     private static ConcurrentDictionary<string, Image> Items { get; set; } = new();
+    private static readonly HttpClient HttpClient = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     private const int MaxCacheSize = 25_000_000;
     private const int MaxItemSize = 1_000_000;
@@ -81,6 +85,47 @@ static class StaticImageCache
         catch
         {
             throw new DocumentComposeException("Cannot decode the provided image.");
+        }
+    }
+    
+    public static Image LoadFromUrl(string url)
+    {
+        if (Items.TryGetValue(url, out var cacheItem))
+            return cacheItem;
+        
+        if (!CacheIsEnabled)
+            return DirectlyLoadFromUrl(url, false);
+        
+        var image = DirectlyLoadFromUrl(url, true);
+        Items.TryAdd(url, image);
+        
+        CacheIsEnabled = Items.Values.Sum(x => x.SkImage.EncodedDataSize) < MaxCacheSize;
+        
+        return image;
+    }
+    
+    public static Image DirectlyLoadFromUrl(string url, bool isShared)
+    {
+        try
+        {
+            var response = HttpClient.GetAsync(url).GetAwaiter().GetResult();
+            response.EnsureSuccessStatusCode();
+            
+            var imageBytes = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+            using var imageData = SkData.FromBinary(imageBytes);
+            return DecodeImage(imageData, isShared);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new DocumentComposeException($"Cannot download image from URL: {url}. {ex.Message}");
+        }
+        catch (TaskCanceledException ex)
+        {
+            throw new DocumentComposeException($"Timeout while downloading image from URL: {url}. {ex.Message}");
+        }
+        catch
+        {
+            throw new DocumentComposeException($"Cannot load image from URL: {url}");
         }
     }
 }
